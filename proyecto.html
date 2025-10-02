@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <title>Aplicación de Objetos Perdidos ETITC</title>
+
+  <style>
+
+    /* ---------------------------------------------------- */
+
+    /* ESTILOS (TU CÓDIGO CSS ORIGINAL + NAVEGACIÓN) */
+
+    /* ---------------------------------------------------- */
+
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; text-align: center; }
+
+    .menu-container { background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); display: inline-block; margin-top: 50px; }
+
+    .menu-container button { width: 250px; padding: 15px; margin: 10px; border: none; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; transition: background 0.3s; }
+
+    #btn-registro { background: #007bff; color: #fff; }
+
+    #btn-registros { background: #28a745; color: #fff; }
+
+    #btn-registro:hover { background: #024286; }
+
+    #btn-registros:hover { background: #1e7e34; }
+
+
+
+    /* Control de Vistas (Ventanas) */
+
+    .view-content { display: none; margin-top: 20px; text-align: left; }
+
+    .active-view { display: block; }
+
+
+
+    /* Estilos de Contenido */
+
+    form { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 0 5px rgba(0,0,0,0.2); margin-bottom: 20px; }
+
+    input, textarea, button { width: 100%; margin: 8px 0; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+
+    #vista-registro button[type="submit"] { background: #007bff; color: #fff; font-weight: bold; cursor: pointer; }
+
+    #vista-registro button[type="submit"]:hover { background: #024286; }
+
+    .item { background: #fff; margin-bottom: 15px; padding: 10px; border-radius: 6px; box-shadow: 0 0 4px rgba(0,0,0,0.1); }
+
+    .item img { max-width: 150px; display: block; margin-top: 10px; border-radius: 4px; }
+
+    .item button { background: #dc3545; color: #fff; font-weight: bold; cursor: pointer; width: auto; padding: 5px 10px;}
+
+    .item button:hover { background: #c82333; }
+
+    .btn-back { background: #6c757d; color: #fff; padding: 8px 15px; border: none; border-radius: 6px; cursor: pointer; margin-bottom: 15px; }
+
+    .btn-back:hover { background: #5a6268; }
+
+  </style>
+
+</head>
+
+<body>
+
+
+
+  <h1>Aplicación de Objetos Perdidos ETITC</h1>
+
+
+
+  <div id="main-menu" class="menu-container active-view">
+
+    <h2>Selecciona una opción</h2>
+
+    <button id="btn-registro">Abrir Registro de Objetos</button>
+
+    <button id="btn-registros">Ver Registros Hechos</button>
+
+  </div>
+
+
+
+  <div id="vista-registro" class="view-content">
+
+    <button class="btn-back" onclick="navigate('main-menu')">← Volver al Menú</button>
+
+    <h2>Registro de Objetos Perdidos</h2>
+
+    <form id="form-registro">
+
+      <input type="text" id="titulo" placeholder="Nombre del objeto" required>
+
+      <textarea id="descripcion" placeholder="Descripción" required></textarea>
+
+      <input type="date" id="fecha" required>
+
+      <input type="file" id="foto" accept="image/*">
+
+      <button type="submit">Registrar Objeto</button>
+
+    </form>
+
+  </div>
+
+
+
+  <div id="vista-registros" class="view-content">
+
+    <button class="btn-back" onclick="navigate('main-menu')">← Volver al Menú</button>
+
+    <h2>Objetos Registrados</h2>
+
+    <div id="lista-registros"></div>
+
+  </div>
+
+
+
+<script>
+
+    const API_URL = "http://localhost:3000/api/objetos"; 
+
+
+
+    // --- Lógica de Navegación de Vistas ---
+
+    function navigate(viewId) {
+
+        document.querySelectorAll('.view-content, #main-menu').forEach(el => {
+
+            el.classList.remove('active-view');
+
+        });
+
+        document.getElementById(viewId).classList.add('active-view');
+
+
+
+        if (viewId === 'vista-registros') {
+
+            fetchObjetos();
+
+        }
+
+    }
+
+
+
+    document.getElementById('btn-registro').addEventListener('click', () => navigate('vista-registro'));
+
+    document.getElementById('btn-registros').addEventListener('click', () => navigate('vista-registros'));
+
+
+
+
+
+    // --- Lógica de la Vista de Registros (Consulta y Eliminación) ---
+
+    async function fetchObjetos() {
+
+        const lista = document.getElementById("lista-registros");
+
+        lista.innerHTML = 'Cargando registros...';
+
+        try {
+
+            const response = await fetch(API_URL);
+
+            const objetos = await response.json();
+
+            
+
+            lista.innerHTML = "";
+
+            if (objetos.length === 0) {
+
+                lista.innerHTML = "<p>No hay objetos registrados aún en la base de datos.</p>";
+
+                return;
+
+            }
+
+
+
+            objetos.forEach(obj => {
+
+                const div = document.createElement("div");
+
+                div.className = "item";
+
+                div.innerHTML = `
+
+                    <h3>${obj.titulo}</h3>
+
+                    <p><b>Descripción:</b> ${obj.descripcion}</p>
+
+                    <p><b>Fecha:</b> ${obj.fecha}</p>
+
+                    ${obj.foto_url ? `<img src="${obj.foto_url}" alt="Foto del objeto">` : ""}
+
+                    <button onclick="eliminarObjeto(${obj.id})">Eliminar</button>
+
+                `;
+
+                lista.appendChild(div);
+
+            });
+
+        } catch (error) {
+
+            lista.innerHTML = "<p style='color:red;'>Error al cargar los datos. Verifica que el servidor (server.js) esté en ejecución.</p>";
+
+        }
+
+    }
+
+
+
+    async function eliminarObjeto(id) {
+
+        if (!confirm('¿Estás seguro de eliminar este registro de la base de datos?')) return;
+
+        try {
+
+            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+
+            alert('Registro eliminado.');
+
+            fetchObjetos(); 
+
+        } catch (error) {
+
+            alert('Error de comunicación con el servidor al intentar eliminar.');
+
+        }
+
+    }
+
+
+
+
+
+    // --- Lógica de la Vista de Registro (Inserción) ---
+
+    document.getElementById("form-registro").addEventListener("submit", async (e) => {
+
+        e.preventDefault();
+
+        
+
+        const titulo = document.getElementById("titulo").value;
+
+        const descripcion = document.getElementById("descripcion").value;
+
+        const fecha = document.getElementById("fecha").value;
+
+        const fotoInput = document.getElementById("foto");
+
+        let foto_url = ""; 
+
+
+
+        // 1. Convertir la imagen seleccionada a Base64
+
+        if (fotoInput.files && fotoInput.files[0]) {
+
+            await new Promise((resolve) => {
+
+                const reader = new FileReader();
+
+                reader.onload = function(ev) {
+
+                    foto_url = ev.target.result;
+
+                    resolve();
+
+                };
+
+                reader.readAsDataURL(fotoInput.files[0]);
+
+            });
+
+        }
+
+
+
+        // 2. Envío de datos al Backend (MySQL)
+
+        try {
+
+            const response = await fetch(API_URL, {
+
+                method: 'POST',
+
+                headers: { 'Content-Type': 'application/json' },
+
+                body: JSON.stringify({ titulo, descripcion, fecha, foto_url })
+
+            });
+
+
+
+            if (response.ok) {
+
+                alert('Objeto registrado con éxito!');
+
+                document.getElementById("form-registro").reset();
+
+                navigate('vista-registros'); // Mostrar los registros actualizados
+
+            } else {
+
+                alert('Error al registrar. Revisa la consola y el servidor.');
+
+            }
+
+        } catch (error) {
+
+            alert('No se pudo conectar con el servidor. Asegúrate de que server.js esté corriendo.');
+
+        }
+
+    });
+
+
+
+    // Iniciar la aplicación en el menú principal
+
+    navigate('main-menu');
+
+
+
+</script>
+
+
+
+</body>
+
+</html>
